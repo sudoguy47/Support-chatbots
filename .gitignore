@@ -1,0 +1,12 @@
+.env
+*.db
+__pycache__/
+.venv/
+node_modules/
+.next/
+data/objects/
+apps/api/data/
+.pytest_cache/
+dist/
+*.egg-info/
+.DS_Store

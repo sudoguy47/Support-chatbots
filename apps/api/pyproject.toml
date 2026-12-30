@@ -1,0 +1,58 @@
+[project]
+name = "support-platform-api"
+version = "0.1.0"
+description = "Enterprise AI Customer Support & Automation Platform — API"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "fastapi>=0.128",
+    "uvicorn[standard]>=0.34",
+    "pydantic>=2.11",
+    "email-validator>=2.2",
+    "pydantic-settings>=2.8",
+    "sqlalchemy[asyncio]>=2.0.40",
+    "aiosqlite>=0.21",
+    "asyncpg>=0.30",
+    "alembic>=1.15",
+    "pyjwt>=2.10",
+    "argon2-cffi>=23.1",
+    "cryptography>=44.0",
+    "httpx>=0.28",
+    "python-multipart>=0.0.20",
+    "qdrant-client>=1.14",
+    "redis>=6.0",
+    "temporalio>=1.12",
+    "pypdf>=5.4",
+    "beautifulsoup4>=4.13",
+    "mcp>=1.25,<2",  # pinned: v2 renamed FastMCP->MCPServer (see ADR-0001-family pinning policy, TOOL §6.6)
+    "opentelemetry-api>=1.32",
+    "opentelemetry-sdk>=1.32",
+]
+
+[project.optional-dependencies]
+# ADR-0002: Docling is the v1 PDF/DOCX extractor but heavy (Torch). It is an
+# optional extra so the API image stays lean; the worker installs it.
+docling = ["docling>=2.30"]
+# ADR-0004: local FastEmbed embeddings (dev default is the offline hash provider;
+# enable FastEmbed for semantic quality, or use a hosted embedding API adapter).
+fastembed = ["fastembed>=0.4"]
+# Optional structured LLM orchestration (ADR: PydanticAI). The local deterministic
+# engine is the tested default; enable when an LLM API key is configured.
+pydanticai = ["pydantic-ai>=0.4"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.26",
+    "anyio>=4.8",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]

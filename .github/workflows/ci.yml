@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "release/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    name: Backend tests (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Sync dependencies
+        run: uv sync --project apps/api --group dev --frozen
+      - name: Run backend tests
+        run: uv run --project apps/api pytest apps/api/tests -q
+        env:
+          JWT_SECRET: ci-only-secret-value-for-tests-0123456789
+          RATE_LIMIT_DISABLED: "1"
+
+  backend-lint:
+    name: Backend lint (critical rules)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Ruff (syntax/pyflakes-critical)
+        run: uvx ruff check apps/api/app apps/api/tests --select E9,F63,F7,F82
+
+  frontend-build:
+    name: Frontend build & type-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install
+        run: npm ci --prefix apps/web
+      - name: Build (includes TypeScript checks)
+        run: npm run build --prefix apps/web
+
+  docs-validation:
+    name: Documentation validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check markdown links and fences
+        run: python scripts/check_docs.py
+
+  dependency-audit:
+    name: Dependency security audit
+    runs-on: ubuntu-latest
+    # Advisory for now: known transitive advisories should be triaged, not silently ignored.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: pip-audit (Python, audits the synced project environment)
+        run: uv run --project apps/api --with pip-audit pip-audit
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: npm audit (frontend, high+)
+        run: npm audit --prefix apps/web --audit-level=high

@@ -1,0 +1,160 @@
+# Enterprise AI Customer Support & Automation Platform — dev/demo topology.
+# Production differences are config-only (see docs/architecture SYSTEM §1.5):
+# Temporal Cloud-compatible (ADR-0001), managed Postgres/Qdrant, self-hosted Phoenix (ADR-0007).
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: support
+      POSTGRES_PASSWORD: support
+      POSTGRES_DB: support
+    ports: ["15432:5432"]  # host 5432 may already be in use locally; container port unchanged
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U support -d support"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports: ["16379:6379"]
+    volumes: ["redisdata:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  qdrant:
+    image: qdrant/qdrant:v1.14.0
+    ports: ["16333:6333", "16334:6334"]  # host ports remapped; container/internal URLs unchanged
+    volumes: ["qdrantdata:/qdrant/storage"]
+    healthcheck:
+      # qdrant image ships bash but no wget/curl: TCP-open probe on the REST port.
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/6333'"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # NOTE: MinIO's Docker Hub image was withdrawn upstream. The v1 object store is a
+  # local directory with S3-style keys (OBJECT_STORE_DIR); point S3_ENDPOINT at any
+  # S3-compatible service in production. See README "Known v1 simplifications".
+
+  temporal:
+    # Self-hosted for dev (ADR-0001). Production may use Temporal Cloud with no code change.
+    image: temporalio/auto-setup:1.27.2
+    environment:
+      DB: postgres12
+      DB_PORT: 5432
+      POSTGRES_USER: support
+      POSTGRES_PWD: support
+      POSTGRES_SEEDS: postgres
+    depends_on:
+      postgres: { condition: service_healthy }
+    ports: ["7233:7233"]
+    healthcheck:
+      # Temporal binds its container IP (not loopback): probe via the bundled CLI + service DNS name.
+      test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "temporal:7233"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  phoenix:
+    # Self-hosted Arize Phoenix (ADR-0007). Optional in dev: `docker compose up phoenix`.
+    image: arizephoenix/phoenix:latest
+    profiles: ["observability"]
+    environment:
+      PHOENIX_WORKING_DIR: /work
+      PHOENIX_PORT: "6006"
+    ports: ["6006:6006", "4317:4317"]
+    volumes: ["phoenixdata:/work"]
+    healthcheck:
+      # Phoenix image has no shell — exec form with python3 directly.
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:6006/', timeout=5)"]
+      interval: 15s
+      timeout: 6s
+      retries: 12
+      start_period: 30s
+
+  api:
+    build: ./apps/api
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    environment:
+      # Fail-fast if unset (audit F-01): copy .env.example to .env and set real values.
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (see .env.example)}
+      SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:-}
+      DATABASE_URL: postgresql+asyncpg://support:support@postgres:5432/support
+      REDIS_URL: redis://redis:6379/0
+      QDRANT_URL: http://qdrant:6333
+      TEMPORAL_TARGET: temporal:7233
+      AUTO_CREATE_TABLES: "true"
+    depends_on:
+      postgres: { condition: service_healthy }
+      qdrant: { condition: service_started }
+      redis: { condition: service_healthy }
+    ports: ["8000:8000"]
+    volumes: ["./apps/api/app:/app/app:ro"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 12
+      start_period: 15s
+
+  worker:
+    build: ./apps/api
+    command: python -m app.worker
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (see .env.example)}
+      SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:-}
+      DATABASE_URL: postgresql+asyncpg://support:support@postgres:5432/support
+      TEMPORAL_TARGET: temporal:7233
+      AUTO_CREATE_TABLES: "true"
+    depends_on:
+      postgres: { condition: service_healthy }
+      temporal: { condition: service_started }
+    volumes: ["./apps/api/app:/app/app:ro"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os; os.kill(1, 0)"]
+      interval: 15s
+      timeout: 3s
+      retries: 6
+
+  mcp-server:
+    build: ./apps/api
+    command: python -m app.mcp_server
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (see .env.example)}
+      DATABASE_URL: postgresql+asyncpg://support:support@postgres:5432/support
+      MCP_PORT: "8001"
+    depends_on:
+      postgres: { condition: service_healthy }
+    ports: ["8001:8001"]
+    volumes: ["./apps/api/app:/app/app:ro"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,urllib.error;\ntry:\n urllib.request.urlopen('http://localhost:8001/mcp', timeout=5)\nexcept urllib.error.HTTPError:\n pass"]
+      interval: 10s
+      timeout: 6s
+      retries: 12
+      start_period: 15s
+
+  web:
+    build: ./apps/web
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+    depends_on: [api]
+    ports: ["3000:3000"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/login >/dev/null"]
+      interval: 10s
+      timeout: 6s
+      retries: 12
+      start_period: 20s
+
+volumes:
+  pgdata:
+  redisdata:
+  qdrantdata:
+  phoenixdata:
