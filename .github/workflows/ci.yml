@@ -13,7 +13,7 @@ jobs:
     name: Backend tests (pytest)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v5
       - name: Sync dependencies
         run: uv sync --project apps/api --group dev --frozen
@@ -27,7 +27,7 @@ jobs:
     name: Backend lint (critical rules)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v5
       - name: Ruff (syntax/pyflakes-critical)
         run: uvx ruff check apps/api/app apps/api/tests --select E9,F63,F7,F82
@@ -36,7 +36,7 @@ jobs:
     name: Frontend build & type-check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -51,7 +51,7 @@ jobs:
     name: Documentation validation
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -64,7 +64,7 @@ jobs:
     # Advisory for now: known transitive advisories should be triaged, not silently ignored.
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v5
       - name: pip-audit (Python, audits the synced project environment)
         run: uv run --project apps/api --with pip-audit pip-audit
