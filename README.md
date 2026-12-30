@@ -1,9 +1,47 @@
-# Enterprise AI Customer Support & Knowledge Intelligence Platform
+# Enterprise AI Customer Support & Automation Platform
 
-> **Release status: audit-prepared, not yet published.** See [`PROJECT_STATUS.md`](PROJECT_STATUS.md)
-> for the verified feature inventory, the independent audit findings, and the release-readiness
-> classification. **Primary success metric: Trustworthy Resolution** — solve what the AI is
-> authorized and capable of solving; safely refuse or hand over everything else, measurably.
+A full-stack, multi-tenant **Enterprise AI Customer Support Platform** engineered for
+evidence-backed answers (`Dense` + `Sparse` hybrid retrieval with `RRF` fusion), a server-side
+**Business Policy Engine**, verifiable tool execution, human handover, and Model Context
+Protocol (**MCP**) integration — running **100% locally out of the box with zero external API
+keys required** (hosted LLM/embeddings are optional). Primary success metric:
+**Trustworthy Resolution** — solve what the AI is authorized and capable of solving; safely
+refuse or hand over everything else, measurably.
+
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.170.4-009688?logo=fastapi&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js&logoColor=white)
+![React](https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![Qdrant](https://img.shields.io/badge/Qdrant-v1.14-E94B95?logo=qdrant&logoColor=white)
+![Temporal](https://img.shields.io/badge/Temporal_SDK-1.38-blue?logo=temporal&logoColor=white)
+![Status](https://img.shields.io/badge/Status-Release_Candidate-yellowgreen)
+
+[Documentation](docs/README.md) · [Architecture & Diagrams](docs/diagrams/README.md) · [API Reference](docs/api/README.md) · [Benchmark Report](docs/evaluation/failure-analysis.md) · [Project Audit](docs/audit/PROJECT_AUDIT.md) · [Security Model](docs/security/THREAT_MODEL.md)
+
+> **Release status:** release branch pushed after independent audit — see [`PROJECT_STATUS.md`](PROJECT_STATUS.md)
+> for the verified feature inventory, audit findings, and readiness classification.
+> No `LICENSE` file yet (owner selection pending — see §23).
+
+---
+
+## Problem Statement
+
+Organizations store critical support knowledge across fragmented help centers, PDFs, product
+docs, policies, order systems, and runbooks. Standard keyword search misses intent, while
+naive LLM chatbots suffer from:
+
+- Unverified or hallucinated answers when reliable knowledge is missing — with no traceable citations.
+- Unauthorized refund, discount, compensation, or timeline promises the AI was never approved to make.
+- Broken tenant boundaries where one customer's documents or orders leak into another's answers.
+- Silent confidence when sources conflict or are outdated, instead of refusing or escalating.
+- Vanity metrics ("answered") instead of verified resolutions — and tight lock-in to a single chatbot vendor, vector database, or paid cloud API.
+
+This platform is designed against those failure modes: grounded answers with citations or an
+explicit "I don't have reliable information", financial commitments only from verified states,
+tenant isolation enforced in code *and* vector filters, and evaluation with a fixed
+100-question benchmark whose wrong-answer rate is honestly reported.
 
 ## 1. Project Overview
 
@@ -13,15 +51,17 @@ policy and permission checks, approval requirements, tool execution, and *verifi
 confirmation before anything reaches the customer. The AI may propose; server-side policy
 disposes. Refusals and correct handovers are first-class successful outcomes.
 
-## 2. Problem Statement
+## 2. How It Differs
 
-Support chatbots routinely (a) invent answers when knowledge is missing, (b) promise refunds,
-discounts or timelines they cannot authorize, (c) leak one tenant's data to another, and
-(d) report vanity metrics ("answered") instead of verified resolutions. This platform is
-designed against those failure modes: grounded answers with citations or an explicit
-"I don't have reliable information", financial commitments only from verified states,
-tenant isolation enforced in code *and* vector filters, and evaluation with a fixed
-100-question benchmark whose wrong-answer rate is honestly reported.
+- **Policy before generation** — intent → identity assurance → policy → permission → approval →
+  tool → **verified result** → response. The LLM cannot bypass any step.
+- **Refusal is a correct outcome** — no reliable evidence, conflicting sources, or an
+  unauthorized commitment means a polite refusal + specialist handover, never improvisation.
+- **Measured, not marketed** — a frozen 100-question benchmark (25/20/15/15/10/10/5, 20 Bangla)
+  with single-label outcomes; dev baseline **65% correct · 24% wrong · 0 unsafe commitments**
+  (synthetic fixture, local engine — see [Benchmark Report](docs/evaluation/failure-analysis.md)).
+- **Provider-independent** — engine port (Native · Botpress · Voiceflow), embedding profiles,
+  and channel adapters; Qdrant/Postgres are rebuildable derived state, Postgres is truth.
 
 ## Screenshots
 
