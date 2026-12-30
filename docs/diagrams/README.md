@@ -21,3 +21,12 @@ shown explicitly.
 | 12 | [Database ERD](./12-database-erd.md) | `db/models.py` |
 | 13 | [Deployment Architecture](./13-deployment-architecture.md) | `docker-compose.yml` |
 | 14 | [Evaluation Pipeline](./14-evaluation-pipeline.md) | `routes/evaluation.py`, `datasets/evaluation/` |
+
+## Motion Graphics & Interactive Pipeline Explainers
+
+| Format | Asset | Purpose |
+|---|---|---|
+| Animated SVG | [Conversation Turn & Tool Execution Pipeline](../../assets/animations/turn-execution-pipeline.svg) | Policy-gated turn lifecycle (`ALLOW`, `REQUIRE_HUMAN_APPROVAL`, `ESCALATE_HANDOVER`, `DENY_REFUSE`) |
+| Animated SVG | [Knowledge Ingestion & Hybrid RRF Pipeline](../../assets/animations/rag-ingestion-retrieval-pipeline.svg) | Dual-lane write/read flow across PostgreSQL 17 and Qdrant `chunks_v1` |
+| Interactive HTML | [Interactive Motion Pipeline Explainer](../architecture/motion-pipeline.html) | Offline step-by-step walkthrough with play/pause, keyboard shortcuts, and DB payload inspector |
+

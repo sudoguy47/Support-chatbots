@@ -14,7 +14,7 @@ docker compose --profile observability up -d phoenix   # optional, http://localh
 
 Web: http://localhost:3000 · API: http://localhost:8000/health (OpenAPI at `/docs`).
 Create your organization on the login page, then follow the 5-minute demo in the root
-README (§16): seed the fixture guide, create + publish an agent, chat in Inbox,
+README (§9.3): seed the fixture guide, create + publish an agent, chat in Inbox,
 try a refund demand (approval queue), and run the benchmark in Evaluation.
 
 Host ports (Postgres 15432, Qdrant 16333, Redis 16379) avoid clashes with common local

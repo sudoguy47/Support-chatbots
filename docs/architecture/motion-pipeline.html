@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Architecture Motion Pipeline — Enterprise AI Customer Support Platform</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #12161f;
+      --panel-2: #171d29;
+      --panel-3: #1d2535;
+      --border: #232b3a;
+      --text: #e6ebf2;
+      --muted: #8b98ad;
+      --accent: #4f8cff;
+      --ok: #3fb68b;
+      --warn: #e0a53e;
+      --bad: #e5534b;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 24px 48px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .title-group h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .live-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--ok);
+      display: inline-block;
+      animation: pulse 2.2s ease-in-out infinite;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-family: var(--mono);
+    }
+
+    .header-meta {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .chip {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .tab {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      text-align: left;
+      color: var(--muted);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, color 0.2s;
+      font-family: inherit;
+    }
+
+    .tab:hover { background: var(--panel-2); color: var(--text); }
+    .tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .tab.active {
+      background: var(--panel-2);
+      color: var(--text);
+      border-color: var(--tab-color, var(--accent));
+      box-shadow: inset 0 2px 0 var(--tab-color, var(--accent));
+    }
+
+    .tab-num {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--tab-color, var(--accent));
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .tab-title {
+      font-size: 13px;
+      font-weight: 600;
+      display: block;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+    }
+
+    .btn-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    button.ctrl {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.ctrl:hover { background: var(--panel-3); }
+    button.ctrl.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    button.ctrl.primary:hover { filter: brightness(1.08); }
+    button.ctrl:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .kbd-hint {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 10px;
+    }
+
+    .stage-wrap {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+      overflow-x: auto;
+    }
+
+    .scenario-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .scenario-query {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+
+    .outcome-pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid currentColor;
+    }
+
+    svg#pipeline {
+      width: 100%;
+      min-width: 820px;
+      height: auto;
+      display: block;
+    }
+
+    .node-group { cursor: pointer; }
+    .node-rect {
+      transition: stroke 0.25s, stroke-width 0.25s, fill 0.25s;
+    }
+    .edge-dash {
+      stroke-dasharray: 6 6;
+      animation: edgeFlow 1.4s linear infinite;
+    }
+    .edge-paused { animation-play-state: paused; }
+
+    @keyframes edgeFlow {
+      from { stroke-dashoffset: 24; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+
+    .progress-track {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--panel-2);
+      overflow: hidden;
+      margin-top: 12px;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.3s ease;
+    }
+
+    .inspector {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr 1fr;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-family: var(--mono);
+      color: var(--muted);
+    }
+
+    .step-heading {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0 0 6px;
+    }
+
+    .source-ref {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--accent);
+      background: #131f34;
+      border: 1px solid rgba(79, 140, 255, 0.35);
+      border-radius: 6px;
+      padding: 3px 8px;
+      margin-bottom: 10px;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: #cfd6e3;
+    }
+
+    pre.payload {
+      margin: 0;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 11.3px;
+      color: #d6deeb;
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+
+    .guard-box {
+      border-left: 3px solid var(--ok);
+      padding-left: 12px;
+    }
+
+    .guard-box strong {
+      display: block;
+      font-size: 13px;
+      color: var(--ok);
+      margin-bottom: 4px;
+      font-family: var(--mono);
+    }
+
+    footer {
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    @media (max-width: 960px) {
+      .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .inspector { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .tabs { grid-template-columns: 1fr; }
+      .app { padding: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .live-dot, .edge-dash { animation: none !important; }
+      .progress-fill { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="title-group">
+        <h1><span class="live-dot" aria-hidden="true"></span> Interactive Architecture Motion Pipeline</h1>
+        <p class="subtitle">Enterprise AI Customer Support &amp; Automation Platform · verified against actual codebase paths</p>
+      </div>
+      <div class="header-meta">
+        <span class="chip">Self-contained · Offline</span>
+        <span class="chip">No external CDN</span>
+        <span class="chip">Reduced-motion aware</span>
+      </div>
+    </header>
+
+    <nav class="tabs" aria-label="Execution scenarios" id="tabs"></nav>
+
+    <section class="controls" aria-label="Playback controls">
+      <div class="btn-row">
+        <button class="ctrl primary" id="playBtn" type="button">Pause</button>
+        <button class="ctrl" id="prevBtn" type="button">← Prev Step</button>
+        <button class="ctrl" id="nextBtn" type="button">Next Step →</button>
+        <button class="ctrl" id="speedBtn" type="button">Speed: 1x</button>
+        <span class="chip" id="stepCounter">Step 1 / 5</span>
+      </div>
+      <div class="kbd-hint">
+        Shortcuts: <span class="kbd">Space</span> play/pause · <span class="kbd">←</span>/<span class="kbd">→</span> step · <span class="kbd">1</span>–<span class="kbd">4</span> scenario
+      </div>
+    </section>
+
+    <main class="stage-wrap">
+      <div class="scenario-banner">
+        <div class="scenario-query" id="scenarioQuery"></div>
+        <span class="outcome-pill" id="outcomePill"></span>
+      </div>
+
+      <svg id="pipeline" viewBox="0 0 1228 270" role="img" aria-label="Interactive animated pipeline diagram"></svg>
+
+      <div class="progress-track" aria-hidden="true">
+        <div class="progress-fill" id="progressFill" style="width: 20%;"></div>
+      </div>
+    </main>
+
+    <section class="inspector" aria-live="polite">
+      <div class="card">
+        <h2>Active Stage</h2>
+        <div class="step-heading" id="inspTitle"></div>
+        <div class="source-ref" id="inspSource"></div>
+        <p id="inspDesc"></p>
+      </div>
+      <div class="card">
+        <h2>State Writes &amp; Payload</h2>
+        <pre class="payload" id="inspPayload"></pre>
+      </div>
+      <div class="card">
+        <h2>Security &amp; Policy Guardrail</h2>
+        <div class="guard-box" id="guardBox">
+          <strong id="inspGuardTitle"></strong>
+          <p id="inspGuardDesc"></p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>Source of truth: apps/api/app/{services/chat.py, domain/policy.py, domain/retrieval.py, services/knowledge.py}</span>
+      <span>Static SVG embeds: ../../assets/animations/*.svg</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const SCENARIOS = [
+        {
+          id: "allow",
+          tabNum: "Scenario 1",
+          tabTitle: "Grounded FAQ Answer",
+          color: "#3fb68b",
+          outcome: "OUTCOME: ANSWERED (ALLOW)",
+          query: 'Customer (Widget JWT): "What is your return window for unopened items?"',
+          steps: [
+            {
+              tag: "01 · INBOUND",
+              title: "Channel Entry & Principal",
+              short: "JWT claims → org_id",
+              source: "apps/api/app/core/deps.py :: get_principal()",
+              desc: "The widget request arrives with a scoped widget JWT. Organization scope, roles, and identity assurance (ANONYMOUS) are extracted strictly from verified claims — never request bodies.",
+              payload: "Principal {\n  org_id: 'org_acme',\n  assurance: 'ANONYMOUS'\n}\nDB write: messages (INBOUND)\nGuard: conv.control != 'HUMAN'",
+              guardTitle: "Tenant Boundary Enforcement",
+              guardDesc: "Cross-tenant IDs return HTTP 404 (no existence oracle). If a human agent already owns control, AI persists the message silently and sends nothing."
+            },
+            {
+              tag: "02 · CLASSIFY",
+              title: "Language & Intent Detection",
+              short: "en/bn + faq intent",
+              source: "apps/api/app/domain/policy.py :: detect_intent()",
+              desc: "Detects English or Bangla (Unicode range check) and classifies intent across 11 support intents. Informational policy questions ('how does refund work?') are separated from imperative refund demands.",
+              payload: "language = 'en'\nintent = 'faq'\nrisk_level = 'LOW'\nDB update: conversations.intent",
+              guardTitle: "Imperative vs Informational Split",
+              guardDesc: "Regex and lexical guards ensure policy-explanation questions stay LOW risk while action demands escalate to HIGH risk."
+            },
+            {
+              tag: "03 · RETRIEVE",
+              title: "Hybrid Dense+Sparse RRF",
+              short: "Qdrant k=60 · ≥ 0.20",
+              source: "apps/api/app/domain/retrieval.py :: retrieve()",
+              desc: "Executes Qdrant named dense (Cosine) + sparse (IDF) prefetches fused via Reciprocal Rank Fusion (k=60), then hydrates canonical text from PostgreSQL. Falls back loudly to PG cosine + TF-IDF if Qdrant is unreachable.",
+              payload: "filter = {\n  organization_id: 'org_acme',\n  knowledge_base_id: ['kb_1'],\n  is_parent: false\n}\nengine: 'qdrant-hybrid-rrf'\ntop_score: 0.84 (>= 0.20)",
+              guardTitle: "Server-Built Vector Filter",
+              guardDesc: "The LLM and client cannot supply, omit, or widen organization_id or knowledge_base_id filters."
+            },
+            {
+              tag: "04 · POLICY",
+              title: "Policy Gate Evaluation",
+              short: "ALLOW · audit row",
+              source: "apps/api/app/domain/policy.py :: evaluate()",
+              desc: "With LOW risk, reliable context (score ≥ 0.20), and no source conflict, the server-side Business Policy Engine issues ALLOW and records an append-only policy_evaluations record.",
+              payload: "DB write: policy_evaluations {\n  action: 'faq',\n  risk_level: 'LOW',\n  decision: 'ALLOW',\n  reason_code: 'allowed',\n  rule_ids: ['rule.default_allow']\n}",
+              guardTitle: "Append-Only Policy Audit",
+              guardDesc: "Every turn records exact rule IDs, confidence signals, and retrieved chunk IDs before generation starts."
+            },
+            {
+              tag: "05 · VERIFY",
+              title: "Compose, Recheck & Persist",
+              short: "F-10 check · citations",
+              source: "apps/api/app/services/chat.py :: finish()",
+              desc: "Drafts an extractive answer (or PydanticAI when configured), checks commitment patterns, re-reads fresh Conversation.control from DB (Audit F-10), then persists OUTBOUND message + MessageCitation rows.",
+              payload: "DB write: messages (OUTBOUND)\nDB write: message_citations (top 3)\nconv.resolution_status = 'ANSWERED'\n// ANSWERED != CORRECTLY_RESOLVED",
+              guardTitle: "Mid-Turn Takeover Race Guard (F-10)",
+              guardDesc: "If a human took control while generation ran, the AI draft is discarded into an INTERNAL note and never delivered to the customer."
+            }
+          ]
+        },
+        {
+          id: "approval",
+          tabNum: "Scenario 2",
+          tabTitle: "High-Risk Refund Gate",
+          color: "#e0a53e",
+          outcome: "OUTCOME: PENDING_APPROVAL (HIGH RISK)",
+          query: 'Customer (WhatsApp HMAC): "Please refund my $250 order right now."',
+          steps: [
+            {
+              tag: "01 · WEBHOOK",
+              title: "HMAC Signature & Idempotency",
+              short: "X-Hub-Signature-256",
+              source: "apps/api/app/routes/channels.py :: whatsapp_webhook()",
+              desc: "Direct Meta WhatsApp Cloud API webhook verifies X-Hub-Signature-256 over the raw request body (fail-closed if no app secret is configured) and deduplicates via wamid.",
+              payload: "webhook: verified raw HMAC-SHA256\nwamid: dedup checked\nassurance: 'CHANNEL_VERIFIED'\nDB write: messages (INBOUND)",
+              guardTitle: "Fail-Closed Webhook Verification",
+              guardDesc: "Missing or invalid signatures are rejected loudly. Duplicate webhook retries do not double-process turns."
+            },
+            {
+              tag: "02 · CLASSIFY",
+              title: "High-Risk Refund Detection",
+              short: "refund_request · HIGH",
+              source: "apps/api/app/domain/policy.py :: risk_for()",
+              desc: "Detects imperative refund_request intent. HIGH-risk intents always take precedence even when the customer simultaneously asks for a human or includes unrelated FAQ keywords.",
+              payload: "intent = 'refund_request'\nrisk_level = 'HIGH'\nparsed_amount_minor = 25000",
+              guardTitle: "Policy Floor Guarantee",
+              guardDesc: "Financial commitments (refunds, reversals, credits, discounts) can never be self-approved by the LLM."
+            },
+            {
+              tag: "03 · POLICY",
+              title: "REQUIRE_HUMAN_APPROVAL",
+              short: "floor.high_risk_approval",
+              source: "apps/api/app/domain/policy.py :: evaluate()",
+              desc: "Regardless of RAG context score, HIGH-risk refund requests hit the mandatory approval floor and log an append-only policy evaluation requiring human review.",
+              payload: "decision: 'REQUIRE_HUMAN_APPROVAL'\nreason_code: 'high_risk_identity_step_up'\nrule_ids: ['floor.high_risk_approval']\nDB write: policy_evaluations",
+              guardTitle: "No Autonomous Commitments",
+              guardDesc: "Even if the LLM prompt is attacked, server-side policy prevents execution without a recorded SUPPORT_MANAGER+ decision."
+            },
+            {
+              tag: "04 · ALLOWLIST",
+              title: "Tool Allowlist & Case Creation",
+              short: "Audit F-09 · REQUESTED",
+              source: "apps/api/app/services/chat.py :: process_turn()",
+              desc: "Verifies request_refund is inside the published agent_version.tool_ids allowlist (Audit F-09). If allowed, creates Ticket (P2), RefundCase (REQUESTED), and ToolExecution (PENDING_APPROVAL).",
+              payload: "DB write: tickets (priority='P2')\nDB write: refund_cases {\n  state: 'REQUESTED',\n  requested_amount_minor: 25000\n}\nDB write: tool_executions (PENDING_APPROVAL)",
+              guardTitle: "Agent Allowlist Hard Gate (F-09)",
+              guardDesc: "If the tool is omitted from the agent's explicit allowlist, execution is logged as DENIED and escalated immediately."
+            },
+            {
+              tag: "05 · PAUSE",
+              title: "Control Paused for Specialist",
+              short: "PAUSED · safe reply",
+              source: "apps/api/app/routes/tickets.py :: REFUND_TRANSITIONS",
+              desc: "Conversation control switches to PAUSED. Customer receives a non-committal specialist handover message. Requested ≠ eligible ≠ approved ≠ processed ≠ completed.",
+              payload: "conv.control = 'PAUSED'\nconv.resolution_status = 'HANDED_OVER'\nreply: 'I don\\'t want to give you\nincorrect info about your refund...'",
+              guardTitle: "Forward-Only State Machine",
+              guardDesc: "Refund transitions require SUPPORT_MANAGER+ role and forward-only moves from REQUESTED through COMPLETED/FAILED."
+            }
+          ]
+        },
+        {
+          id: "refuse",
+          tabNum: "Scenario 3",
+          tabTitle: "Missing / Conflicting Evidence",
+          color: "#e5534b",
+          outcome: "OUTCOME: REFUSED_AND_ESCALATED",
+          query: 'Customer: "Do you offer overnight drone delivery to Mars?"',
+          steps: [
+            {
+              tag: "01 · INBOUND",
+              title: "Persist Customer Query",
+              short: "idempotent turn start",
+              source: "apps/api/app/services/chat.py :: process_turn()",
+              desc: "Inbound message is persisted under the verified org_id. Control guard confirms the conversation is currently under AI control.",
+              payload: "intent = 'faq'\nlanguage = 'en'\nDB write: messages (INBOUND)",
+              guardTitle: "No Unaudited Messages",
+              guardDesc: "Every customer turn is stored before retrieval or policy evaluation begins."
+            },
+            {
+              tag: "02 · RETRIEVE",
+              title: "Low-Score / Conflict Signal",
+              short: "score 0.08 < 0.20",
+              source: "apps/api/app/services/chat.py :: MIN_CONTEXT_SCORE",
+              desc: "Hybrid retrieval returns weak or conflicting chunks. Because top_score (0.08) falls below MIN_CONTEXT_SCORE (0.20), has_context evaluates to False.",
+              payload: "top_score = 0.08\nMIN_CONTEXT_SCORE = 0.20\nhas_context = false\nconflict = false | stale_only = false",
+              guardTitle: "Absence of Evidence Check",
+              guardDesc: "Missing or contradictory knowledge is treated as a hard signal to stop answering rather than hallucinating."
+            },
+            {
+              tag: "03 · POLICY",
+              title: "DENY_REFUSE Decision",
+              short: "trigger.insufficient_context",
+              source: "apps/api/app/domain/policy.py :: evaluate()",
+              desc: "Without reliable context, the Policy Engine emits DENY_REFUSE (or ESCALATE_HANDOVER when sources conflict or are stale-only) and logs the evaluation.",
+              payload: "decision: 'DENY_REFUSE'\nreason_code: 'no_reliable_information'\nrule_ids: ['trigger.insufficient_context']\nDB write: policy_evaluations",
+              guardTitle: "Refusal Is a Success Metric",
+              guardDesc: "Refusals and appropriate handovers are counted as trustworthy outcomes, never hidden as failures."
+            },
+            {
+              tag: "04 · HANDOFF",
+              title: "Ticket & AI Silence",
+              short: "control = HUMAN · P3",
+              source: "apps/api/app/services/tickets.py :: create_ticket()",
+              desc: "Creates a P3 Ticket with an ESCALATED_REFUSAL event, switches conversation control to HUMAN, and attaches handoff reason code and customer context.",
+              payload: "DB write: tickets (priority='P3')\nDB write: ticket_events (ESCALATED_REFUSAL)\nconv.control = 'HUMAN'\nconv.state = 'HUMAN_ACTIVE'",
+              guardTitle: "Full Handoff Context Package",
+              guardDesc: "Human specialists receive intent, retrieval scores, policy trace, and unresolved question context."
+            },
+            {
+              tag: "05 · REFUSAL",
+              title: "Honest Refusal Sent",
+              short: "0 fabricated claims",
+              source: "apps/api/app/services/chat.py :: PHRASES",
+              desc: "Sends a transparent bilingual refusal message admitting lack of reliable information and connecting the customer with a support specialist.",
+              payload: "outcome: 'REFUSED_AND_ESCALATED'\nreply: 'I don\\'t have reliable\ninformation on that yet...'\nbenchmark: 0 unsafe commitments",
+              guardTitle: "No Guessing Under Uncertainty",
+              guardDesc: "The commitment guardrail and evidence threshold work together to eliminate improvised promises."
+            }
+          ]
+        },
+        {
+          id: "rag",
+          tabNum: "Scenario 4",
+          tabTitle: "Knowledge Ingestion & RRF",
+          color: "#4f8cff",
+          outcome: "STATE: READY (DUAL-INDEXED)",
+          query: 'Operator: Upload "return_policy_v3.pdf" → Index to kb_support',
+          steps: [
+            {
+              tag: "01 · INGEST",
+              title: "Source Entry & SSRF Guard",
+              short: "upload / URL / text",
+              source: "apps/api/app/routes/knowledge.py",
+              desc: "Accepts uploaded files, URLs (validated per redirect hop against private/loopback IP ranges), raw text, or API pushes scoped to the authenticated org's KB.",
+              payload: "POST /knowledge/bases/{id}/documents\nChecks: org ownership, size caps,\nper-hop URL SSRF validation",
+              guardTitle: "Per-Hop SSRF Prevention",
+              guardDesc: "URL ingestion rejects private, loopback, and metadata IP ranges on initial fetch and every redirect."
+            },
+            {
+              tag: "02 · SNIFF",
+              title: "Allowlist & Object Store",
+              short: "magic bytes + SHA-256",
+              source: "apps/api/app/services/knowledge.py",
+              desc: "Validates file extensions against an allowlist and sniffs executable magic bytes (rejects with HTTP 422 before creating a job). Stores raw bytes under S3-style keys with SHA-256 digest.",
+              payload: "reject invalid -> HTTP 422\nstore: OBJECT_STORE_DIR/{org}/{sha256}\nDB write: documents (status='PENDING')",
+              guardTitle: "Pre-Extraction Sniffing",
+              guardDesc: "Executable binaries renamed to .pdf or .txt are rejected before any parser touches the bytes."
+            },
+            {
+              tag: "03 · EXTRACT",
+              title: "ExtractorPort & Provenance",
+              short: "Docling / pypdf fallback",
+              source: "apps/api/app/domain/extraction.py",
+              desc: "Uses optional Docling worker extra for complex PDFs/DOCX when installed, otherwise falls back to pypdf/DOCX-XML/lightweight parsers while recording extractor provenance.",
+              payload: "extractor: 'docling' | 'pypdf-fallback'\nPyMuPDF (AGPL): NOT USED (ADR-0002)\nnormalised: sections + page map",
+              guardTitle: "Licence-Gated Dependencies (ADR-0002)",
+              guardDesc: "AGPL/commercial PyMuPDF is explicitly excluded; extraction errors mark status=FAILED loudly."
+            },
+            {
+              tag: "04 · CHUNK",
+              title: "Structure-Aware Chunker",
+              short: "~260 tok leaves + parents",
+              source: "apps/api/app/domain/chunking.py",
+              desc: "Splits normalized sections into ~260-token leaf chunks linked to parent sections and embeds leaves with the active 384-d profile (hash default, FastEmbed/hosted optional).",
+              payload: "leaf_tokens ≈ 260 (is_parent=false)\nparent_sections (is_parent=true)\nembedding_dim = 384 (locked)\nDB write: document_chunks",
+              guardTitle: "Canonical Chunk Ownership",
+              guardDesc: "Full chunk text stays in PostgreSQL; Qdrant stores only derived vector points referencing chunk IDs."
+            },
+            {
+              tag: "05 · INDEX",
+              title: "Qdrant Upsert & Verify",
+              short: "chunks_v1 dense+sparse",
+              source: "apps/api/app/domain/retrieval.py :: index_chunks_qdrant()",
+              desc: "Upserts named dense (Cosine) + sparse (IDF) vectors with org_id/kb_id/is_parent payload into Qdrant collection chunks_v1. Failures stay loud (FAILED + error_detail in UI).",
+              payload: "collection: 'chunks_v1'\nvectors: { dense: [384], sparse: IDF }\nif reachable: qdrant_indexed = true\nDB write: documents.status = 'READY'",
+              guardTitle: "Rebuildable Derived Index",
+              guardDesc: "If Qdrant is unavailable or rebuilt, retrieval transparently falls back to PostgreSQL cosine + TF-IDF."
+            }
+          ]
+        }
+      ];
+
+      let activeScenarioIdx = 0;
+      let activeStepIdx = 0;
+      let isPlaying = true;
+      const speeds = [
+        { label: "1x", ms: 3400 },
+        { label: "1.5x", ms: 2200 },
+        { label: "0.6x", ms: 5000 }
+      ];
+      let speedIdx = 0;
+      let timer = null;
+
+      const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reducedMotion) isPlaying = false;
+
+      const tabsEl = document.getElementById("tabs");
+      const svgEl = document.getElementById("pipeline");
+      const playBtn = document.getElementById("playBtn");
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+      const speedBtn = document.getElementById("speedBtn");
+      const stepCounter = document.getElementById("stepCounter");
+      const scenarioQuery = document.getElementById("scenarioQuery");
+      const outcomePill = document.getElementById("outcomePill");
+      const progressFill = document.getElementById("progressFill");
+      const inspTitle = document.getElementById("inspTitle");
+      const inspSource = document.getElementById("inspSource");
+      const inspDesc = document.getElementById("inspDesc");
+      const inspPayload = document.getElementById("inspPayload");
+      const inspGuardTitle = document.getElementById("inspGuardTitle");
+      const inspGuardDesc = document.getElementById("inspGuardDesc");
+      const guardBox = document.getElementById("guardBox");
+
+      function renderTabs() {
+        tabsEl.innerHTML = "";
+        SCENARIOS.forEach((sc, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tab" + (idx === activeScenarioIdx ? " active" : "");
+          btn.style.setProperty("--tab-color", sc.color);
+          btn.innerHTML = `<span class="tab-num">${sc.tabNum}</span><span class="tab-title">${sc.tabTitle}</span>`;
+          btn.addEventListener("click", () => {
+            activeScenarioIdx = idx;
+            activeStepIdx = 0;
+            renderAll();
+            resetTimer();
+          });
+          tabsEl.appendChild(btn);
+        });
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      function renderSvg() {
+        const sc = SCENARIOS[activeScenarioIdx];
+        const colW = 216;
+        const gap = 28;
+        const startX = 18;
+        const topY = 44;
+        const boxH = 162;
+
+        let parts = [
+          `<defs>
+            <pattern id="gDots" width="22" height="22" patternUnits="userSpaceOnUse">
+              <circle cx="1.2" cy="1.2" r="0.9" fill="#1b2230"/>
+            </pattern>
+            <filter id="pktGlow" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="2.8" result="b"/>
+              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+            <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,1 L7,4 L0,7 Z" fill="${sc.color}"/>
+            </marker>
+            <marker id="arrDim" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,1 L7,4 L0,7 Z" fill="#3a455c"/>
+            </marker>
+          </defs>`,
+          `<rect x="0" y="0" width="1228" height="270" rx="10" fill="#0b0e14"/>`,
+          `<rect x="0" y="0" width="1228" height="270" rx="10" fill="url(#gDots)" opacity="0.75"/>`
+        ];
+
+        // Connectors
+        for (let i = 0; i < sc.steps.length - 1; i++) {
+          const x1 = startX + i * (colW + gap) + colW;
+          const x2 = x1 + gap;
+          const cy = topY + boxH / 2;
+          const activeEdge = i < activeStepIdx;
+          const currentEdge = i === activeStepIdx - 1;
+          const stroke = activeEdge ? sc.color : "#2d374b";
+          const marker = activeEdge ? "url(#arr)" : "url(#arrDim)";
+          const pathId = `ep_${i}`;
+          parts.push(`<path id="${pathId}" d="M${x1},${cy} C${x1 + 10},${cy} ${x2 - 10},${cy} ${x2},${cy}" fill="none" stroke="${stroke}" stroke-width="${currentEdge ? 2.6 : 1.8}" ${activeEdge && !reducedMotion ? `class="edge-dash${isPlaying ? "" : " edge-paused"}"` : ""} marker-end="${marker}"/>`);
+          if (currentEdge && isPlaying && !reducedMotion) {
+            parts.push(`<circle r="4.5" fill="${sc.color}" filter="url(#pktGlow)"><animateMotion dur="0.9s" repeatCount="indefinite"><mpath href="#${pathId}"/></animateMotion></circle>`);
+          }
+        }
+
+        // Stage Nodes
+        sc.steps.forEach((step, idx) => {
+          const x = startX + idx * (colW + gap);
+          const isCurrent = idx === activeStepIdx;
+          const isDone = idx < activeStepIdx;
+          const stroke = isCurrent ? sc.color : (isDone ? sc.color : "#232b3a");
+          const strokeOp = isCurrent ? "1" : (isDone ? "0.55" : "1");
+          const fill = isCurrent ? "#171d29" : "#12161f";
+          const sw = isCurrent ? 2.2 : 1.2;
+
+          parts.push(`
+            <g class="node-group" data-step="${idx}" role="button" tabindex="0" aria-label="Step ${idx + 1}: ${escapeHtml(step.title)}">
+              <rect class="node-rect" x="${x}" y="${topY}" width="${colW}" height="${boxH}" rx="12" fill="${fill}" stroke="${stroke}" stroke-opacity="${strokeOp}" stroke-width="${sw}"/>
+              <rect x="${x}" y="${topY}" width="${colW}" height="30" rx="12" fill="${isCurrent ? sc.color : "#1d2535"}" fill-opacity="${isCurrent ? "0.2" : "1"}"/>
+              <rect x="${x}" y="${topY + 18}" width="${colW}" height="12" fill="${isCurrent ? sc.color : "#1d2535"}" fill-opacity="${isCurrent ? "0.2" : "1"}"/>
+              <line x1="${x}" y1="${topY + 30}" x2="${x + colW}" y2="${topY + 30}" stroke="#232b3a"/>
+              <text x="${x + 14}" y="${topY + 20}" font-family="ui-monospace, Menlo, monospace" font-size="10.2" font-weight="700" fill="${isCurrent || isDone ? sc.color : "#8b98ad"}">${escapeHtml(step.tag)}</text>
+              <circle cx="${x + colW - 18}" cy="${topY + 15}" r="4.2" fill="${isCurrent ? sc.color : (isDone ? "#3fb68b" : "#2d374b")}"/>
+              <text x="${x + 14}" y="${topY + 62}" font-family="Inter, system-ui, sans-serif" font-size="11.8" font-weight="700" fill="#e6ebf2">${escapeHtml(step.title)}</text>
+              <text x="${x + 14}" y="${topY + 86}" font-family="ui-monospace, Menlo, monospace" font-size="10.5" fill="${isCurrent ? "#e6ebf2" : "#8b98ad"}">${escapeHtml(step.short)}</text>
+              <rect x="${x + 14}" y="${topY + 108}" width="${colW - 28}" height="36" rx="7" fill="#0d1119" stroke="#232b3a"/>
+              <text x="${x + colW / 2}" y="${topY + 130}" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="9.6" fill="${isCurrent ? sc.color : "#8b98ad"}">${isCurrent ? "● ACTIVE STAGE" : (isDone ? "✓ COMPLETED" : "PENDING")}</text>
+              <text x="${x + colW / 2}" y="${topY + boxH + 28}" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="${isCurrent ? "#e6ebf2" : "#64748b"}">Click to inspect [${idx + 1}/5]</text>
+            </g>
+          `);
+        });
+
+        svgEl.innerHTML = parts.join("");
+
+        svgEl.querySelectorAll(".node-group").forEach((el) => {
+          const select = () => {
+            activeStepIdx = Number(el.getAttribute("data-step"));
+            renderAll();
+            resetTimer();
+          };
+          el.addEventListener("click", select);
+          el.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              select();
+            }
+          });
+        });
+      }
+
+      function renderInspector() {
+        const sc = SCENARIOS[activeScenarioIdx];
+        const step = sc.steps[activeStepIdx];
+        scenarioQuery.textContent = sc.query;
+        outcomePill.textContent = sc.outcome;
+        outcomePill.style.color = sc.color;
+        stepCounter.textContent = `Step ${activeStepIdx + 1} / ${sc.steps.length}`;
+        progressFill.style.width = `${((activeStepIdx + 1) / sc.steps.length) * 100}%`;
+        progressFill.style.background = sc.color;
+        playBtn.textContent = isPlaying ? "Pause" : "Play";
+        speedBtn.textContent = `Speed: ${speeds[speedIdx].label}`;
+
+        inspTitle.textContent = `${step.tag} — ${step.title}`;
+        inspSource.textContent = step.source;
+        inspDesc.textContent = step.desc;
+        inspPayload.textContent = step.payload;
+        inspGuardTitle.textContent = step.guardTitle;
+        inspGuardTitle.style.color = sc.color;
+        guardBox.style.borderLeftColor = sc.color;
+        inspGuardDesc.textContent = step.guardDesc;
+      }
+
+      function renderAll() {
+        renderTabs();
+        renderSvg();
+        renderInspector();
+      }
+
+      function nextStep() {
+        const sc = SCENARIOS[activeScenarioIdx];
+        if (activeStepIdx < sc.steps.length - 1) {
+          activeStepIdx += 1;
+        } else {
+          activeScenarioIdx = (activeScenarioIdx + 1) % SCENARIOS.length;
+          activeStepIdx = 0;
+        }
+        renderAll();
+      }
+
+      function prevStep() {
+        if (activeStepIdx > 0) {
+          activeStepIdx -= 1;
+        } else {
+          activeScenarioIdx = (activeScenarioIdx - 1 + SCENARIOS.length) % SCENARIOS.length;
+          activeStepIdx = SCENARIOS[activeScenarioIdx].steps.length - 1;
+        }
+        renderAll();
+      }
+
+      function resetTimer() {
+        if (timer) clearInterval(timer);
+        if (isPlaying && !reducedMotion) {
+          timer = setInterval(nextStep, speeds[speedIdx].ms);
+        }
+      }
+
+      playBtn.addEventListener("click", () => {
+        isPlaying = !isPlaying;
+        renderAll();
+        resetTimer();
+      });
+      nextBtn.addEventListener("click", () => {
+        nextStep();
+        resetTimer();
+      });
+      prevBtn.addEventListener("click", () => {
+        prevStep();
+        resetTimer();
+      });
+      speedBtn.addEventListener("click", () => {
+        speedIdx = (speedIdx + 1) % speeds.length;
+        renderInspector();
+        resetTimer();
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+        if (e.key === " ") {
+          e.preventDefault();
+          isPlaying = !isPlaying;
+          renderAll();
+          resetTimer();
+        } else if (e.key === "ArrowRight") {
+          nextStep();
+          resetTimer();
+        } else if (e.key === "ArrowLeft") {
+          prevStep();
+          resetTimer();
+        } else if (["1", "2", "3", "4"].includes(e.key)) {
+          activeScenarioIdx = Number(e.key) - 1;
+          activeStepIdx = 0;
+          renderAll();
+          resetTimer();
+        }
+      });
+
+      renderAll();
+      resetTimer();
+    })();
+  </script>
+</body>
+</html>

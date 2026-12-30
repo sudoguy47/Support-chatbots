@@ -3,8 +3,8 @@
 | Area | Documents |
 |---|---|
 | Start here | [`getting-started.md`](./getting-started.md) · [`../README.md`](../README.md) |
-| Architecture | [`architecture/`](./architecture/README.md) (11 design docs) |
-| Diagrams | [`diagrams/`](./diagrams/README.md) (14 Mermaid diagrams) |
+| Architecture | [`architecture/`](./architecture/README.md) (11 design docs) · [`architecture/motion-pipeline.html`](./architecture/motion-pipeline.html) (interactive explainer) |
+| Diagrams | [`diagrams/`](./diagrams/README.md) (14 Mermaid diagrams + 2 animated SVG motion pipelines) |
 | Decisions | [`adr/`](./adr/README.md) (ADR-0001…0007) |
 | Audit | [`audit/PROJECT_AUDIT.md`](./audit/PROJECT_AUDIT.md) · [`audit/IMPROVEMENT_PLAN.md`](./audit/IMPROVEMENT_PLAN.md) |
 | Security | [`security/audit-2026-12-30.md`](./security/audit-2026-12-30.md) · [`security/THREAT_MODEL.md`](./security/THREAT_MODEL.md) · [`../SECURITY.md`](../SECURITY.md) |
