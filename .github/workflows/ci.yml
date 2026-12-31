@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
       - name: Sync dependencies
         run: uv sync --project apps/api --group dev --frozen
       - name: Run backend tests
@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
       - name: Ruff (syntax/pyflakes-critical)
         run: uvx ruff check apps/api/app apps/api/tests --select E9,F63,F7,F82
 
@@ -65,7 +65,7 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
       - name: pip-audit (Python, audits the synced project environment)
         run: uv run --project apps/api --with pip-audit pip-audit
       - uses: actions/setup-node@v4
